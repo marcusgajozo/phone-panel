@@ -1,4 +1,4 @@
-name: Build and Publish Phone Panel (GHCR)
+name: Quality Gates & Publish Phone Panel (GHCR)
 
 on:
   push:
@@ -13,8 +13,8 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  verify:
-    name: Build Angular 21 LTS & Test Quarkus (Java 25 LTS)
+  frontend-quality:
+    name: "Quality Gate 1: Frontend (oxfmt, oxlint, tsgo, Testing Library, build)"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,12 +27,35 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Format check (oxfmt), Lint (oxlint), Typecheck (tsgo) & Build Angular 21 LTS (Tailwind 4)
+      - name: Install dependencies
         working-directory: frontend
-        run: |
-          npm ci --no-audit --no-fund
-          npm run check
-          npm run build
+        run: npm ci --no-audit --no-fund
+
+      - name: Format check (oxfmt), Lint (oxlint) & Typecheck (tsgo)
+        working-directory: frontend
+        run: npm run check
+
+      - name: Component Tests (Angular Testing Library + Vitest)
+        working-directory: frontend
+        run: npm test
+
+      - name: Production Build (Angular 21 LTS + Material M3 + Tailwind 4)
+        working-directory: frontend
+        run: npm run build
+
+      - name: Upload Frontend dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist/phone-panel/browser
+          retention-days: 1
+
+  backend-quality:
+    name: "Quality Gate 2: Backend (Unit + API E2E REST-Assured, Java 25 LTS)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup Java 25 LTS (Temurin)
         uses: actions/setup-java@v4
@@ -41,16 +64,55 @@ jobs:
           java-version: "25"
           cache: maven
 
-      - name: Embed Angular dist & Run Quarkus tests
+      - name: Run Unit & API E2E Tests (Quarkus + REST-Assured)
         working-directory: backend
+        run: mvn -B verify
+
+  e2e-fullstack:
+    name: "Quality Gate 3: Full-Stack E2E (Playwright Chromium + Angular + Quarkus)"
+    needs: [frontend-quality, backend-quality]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Frontend dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: backend/src/main/resources/META-INF/resources
+
+      - name: Setup Java 25 LTS (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Package Quarkus App (with Angular embedded)
+        working-directory: backend
+        run: mvn -B package -DskipTests
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install Playwright & Chromium
+        working-directory: e2e
         run: |
-          mkdir -p src/main/resources/META-INF/resources
-          cp -r ../frontend/dist/phone-panel/browser/* src/main/resources/META-INF/resources/
-          mvn -B test
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run Full-Stack E2E Tests (Browser <-> Quarkus API)
+        working-directory: e2e
+        run: npm run test:e2e
 
   publish:
-    name: Build & Push Multi-Arch Docker Image (arm64 + amd64)
-    needs: verify
+    name: "Release: Build & Push Multi-Arch Docker Image (arm64 + amd64)"
+    needs: [frontend-quality, backend-quality, e2e-fullstack]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:

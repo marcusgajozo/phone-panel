@@ -6,10 +6,11 @@
     "ng": "ng",
     "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build --configuration production",
+    "test": "ng test --watch=false",
     "lint": "oxlint --config .oxlintrc.json src",
     "format": "oxfmt src",
     "format:check": "oxfmt --check src",
-    "typecheck": "tsgo --noEmit -p tsconfig.app.json",
+    "typecheck": "tsgo --noEmit -p tsconfig.app.json && tsgo --noEmit -p tsconfig.spec.json",
     "check": "npm run format:check && npm run lint && npm run typecheck"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "@angular/forms": "~21.2.28",
     "@angular/material": "~21.2.14",
     "@angular/platform-browser": "~21.2.28",
+    "@angular/router": "~21.2.28",
     "rxjs": "~7.8.2",
     "tslib": "^2.8.1"
   },
@@ -28,11 +30,15 @@
     "@angular/cli": "~21.2.34",
     "@angular/compiler-cli": "~21.2.28",
     "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/angular": "~19.7.0",
+    "@testing-library/dom": "^10.4.2",
     "@typescript/native-preview": "^7.0.0-dev.20260707.2",
+    "jsdom": "^26.1.0",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "~4.0.9"
   }
 }
