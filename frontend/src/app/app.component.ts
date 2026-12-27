@@ -1,10 +1,28 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from "@angular/core";
+import { MatToolbarModule } from "@angular/material/toolbar";
+import { MatCardModule } from "@angular/material/card";
+import { MatButtonModule } from "@angular/material/button";
+import { MatButtonToggleModule } from "@angular/material/button-toggle";
+import { MatIconModule } from "@angular/material/icon";
+import { MatProgressBarModule } from "@angular/material/progress-bar";
+import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
+import { MatChipsModule } from "@angular/material/chips";
 import { DashboardService } from "./services/dashboard.service";
 import { ContainerInfo, DashboardResponse } from "./models/dashboard.model";
 
 @Component({
   selector: "app-root",
   standalone: true,
+  imports: [
+    MatToolbarModule,
+    MatCardModule,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatProgressSpinnerModule,
+    MatChipsModule,
+  ],
   templateUrl: "./app.component.html",
 })
 export class AppComponent implements OnInit, OnDestroy {
@@ -15,13 +33,13 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly loading = signal<boolean>(true);
   readonly error = signal<string | null>(null);
   readonly lastUpdated = signal<string>("");
-  readonly onlyRunning = signal<boolean>(false);
+  readonly filterMode = signal<"all" | "running">("all");
   readonly hostAddress = window.location.hostname || "localhost";
 
   readonly filteredContainers = computed<ContainerInfo[]>(() => {
     const docker = this.data()?.docker;
     if (!docker) return [];
-    return this.onlyRunning()
+    return this.filterMode() === "running"
       ? docker.containers.filter((c) => c.state.toLowerCase() === "running")
       : docker.containers;
   });
@@ -52,32 +70,28 @@ export class AppComponent implements OnInit, OnDestroy {
     });
   }
 
-  toggleFilter(onlyRunning: boolean): void {
-    this.onlyRunning.set(onlyRunning);
+  setFilter(mode: "all" | "running"): void {
+    this.filterMode.set(mode);
   }
 
-  batteryPillClass(capacity: number): string {
-    if (capacity >= 50) return "bg-emerald-500/15 text-emerald-300";
-    if (capacity >= 20) return "bg-amber-500/15 text-amber-300";
-    return "bg-rose-500/15 text-rose-300";
+  batteryIcon(status: string, capacity: number): string {
+    if (status.toLowerCase() === "charging") return "battery_charging_full";
+    if (capacity >= 90) return "battery_full";
+    if (capacity >= 60) return "battery_5_bar";
+    if (capacity >= 30) return "battery_3_bar";
+    return "battery_alert";
   }
 
-  batteryBarClass(capacity: number): string {
-    if (capacity >= 50) return "bg-emerald-500";
-    if (capacity >= 20) return "bg-amber-500";
-    return "bg-rose-500";
+  batteryToneClass(capacity: number): string {
+    if (capacity >= 50) return "text-emerald-400";
+    if (capacity >= 20) return "text-amber-400";
+    return "text-rose-400";
   }
 
-  usagePillClass(percent: number): string {
-    if (percent < 70) return "bg-emerald-500/15 text-emerald-300";
-    if (percent < 88) return "bg-amber-500/15 text-amber-300";
-    return "bg-rose-500/15 text-rose-300";
-  }
-
-  usageBarClass(percent: number): string {
-    if (percent < 70) return "bg-emerald-500";
-    if (percent < 88) return "bg-amber-500";
-    return "bg-rose-500";
+  usageToneClass(percent: number): string {
+    if (percent < 70) return "text-emerald-400";
+    if (percent < 88) return "text-amber-400";
+    return "text-rose-400";
   }
 
   formatBytes(bytes: number): string {

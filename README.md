@@ -14,7 +14,7 @@ Monorepo leve feito sob medida para rodar no **Samsung Galaxy A10s (`linux/arm64
 | Camada | Tecnologia | Versão |
 |---|---|---|
 | **Backend** | Java LTS + Quarkus | **Java 25 LTS** (`eclipse-temurin:25-jre-alpine`) + **Quarkus 3.40.2** |
-| **Frontend** | Angular LTS + Tailwind CSS 4 | **Angular 21 LTS (`21.2.x`)** (SPA zoneless + Signals) + **Tailwind CSS 4** |
+| **Frontend** | Angular LTS + Angular Material + Tailwind 4 | **Angular 21 LTS (`21.2.x`)** + **Angular Material 21 LTS** (M3) + **Tailwind CSS 4** |
 | **Qualidade / DX (Frontend)** | Oxc + TypeScript Go | **`oxlint`** (lint), **`oxfmt`** (formatação) e **`tsgo`** (`@typescript/native-preview`, TypeScript em Go) |
 | **Docker API** | Unix Domain Socket nativo do JDK 25 | `SocketChannel.open(StandardProtocolFamily.UNIX)` (zero libs pesadas) |
 | **CI/CD** | GitHub Actions → GHCR | Multi-arch **`linux/arm64` + `linux/amd64`** |

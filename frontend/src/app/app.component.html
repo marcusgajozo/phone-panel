@@ -1,228 +1,208 @@
-<div class="mx-auto max-w-6xl px-5 pt-7 pb-12">
-  <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-    <div class="flex items-center gap-3.5">
+<mat-toolbar class="!bg-[#11182d]/90 border-b border-slate-400/15 backdrop-blur-md">
+  <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
+    <div class="flex items-center gap-3 overflow-hidden">
       <div
         class="h-3 w-3 shrink-0 rounded-full"
         [class]="
           error()
-            ? 'bg-rose-500 shadow-[0_0_12px_#ef4444]'
-            : 'bg-emerald-500 shadow-[0_0_12px_#22c55e]'
+            ? 'bg-rose-500 shadow-[0_0_10px_#ef4444]'
+            : 'bg-emerald-500 shadow-[0_0_10px_#22c55e]'
         "
       ></div>
-      <div>
-        <h1 class="text-xl font-bold tracking-tight text-slate-100">
+      <div class="truncate">
+        <div class="truncate text-base font-bold text-slate-100">
           {{ data()?.system?.deviceName || "Phone Server Home Panel" }}
-        </h1>
-        <p class="text-sm text-slate-400">
-          @if (data(); as d) {
-            <span
-              >{{ d.system.architecture }} · {{ d.system.cpuCores }} cores · Kernel
-              {{ d.system.kernel }}</span
-            >
-          } @else {
-            <span>Carregando telemetria do aparelho...</span>
-          }
-        </p>
+        </div>
+        @if (data(); as d) {
+          <div class="truncate text-xs text-slate-400">
+            {{ d.system.architecture }} · {{ d.system.cpuCores }} cores · Kernel
+            {{ d.system.kernel }}
+          </div>
+        }
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
+    <div class="flex shrink-0 items-center gap-3">
       @if (lastUpdated()) {
-        <span class="text-xs text-slate-400">Atualizado às {{ lastUpdated() }}</span>
+        <span class="hidden text-xs text-slate-400 sm:inline"
+          >Atualizado às {{ lastUpdated() }}</span
+        >
       }
-      <button
-        type="button"
-        (click)="refresh()"
-        class="cursor-pointer rounded-xl border border-sky-400/35 bg-sky-400/15 px-3.5 py-2 text-sm font-semibold text-sky-300 transition hover:bg-sky-400/25"
-      >
+      <button mat-flat-button (click)="refresh()" type="button">
+        <mat-icon>refresh</mat-icon>
         Atualizar
       </button>
     </div>
-  </header>
+  </div>
+</mat-toolbar>
 
+<main class="mx-auto max-w-6xl px-5 pt-6 pb-12">
   @if (error(); as err) {
-    <div
-      class="mb-5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-sm text-rose-200"
-    >
-      {{ err }}
-    </div>
+    <mat-card appearance="outlined" class="!mb-5 !border-rose-500/40 !bg-rose-500/10">
+      <mat-card-content class="flex items-center gap-2 text-sm text-rose-200">
+        <mat-icon class="text-rose-400">error_outline</mat-icon>
+        <span>{{ err }}</span>
+      </mat-card-content>
+    </mat-card>
   }
 
   @if (data(); as d) {
-    <section class="mb-7 grid grid-cols-1 gap-4 md:grid-cols-3">
+    <section class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
       <!-- BATERIA -->
-      <article
-        class="rounded-2xl border border-slate-400/15 bg-[#131b31] p-5 transition hover:border-slate-400/30"
-      >
-        <div class="mb-3 flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold tracking-wider text-slate-400 uppercase">Bateria</span>
-          @if (d.battery.available) {
-            <span
-              class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-              [class]="batteryPillClass(d.battery.capacity)"
-            >
-              {{ translateBatteryStatus(d.battery.status) }}
-            </span>
-          } @else {
-            <span
-              class="rounded-full bg-slate-400/15 px-2.5 py-0.5 text-xs font-semibold text-slate-400"
-            >
-              Indisponível
-            </span>
-          }
-        </div>
+      <mat-card appearance="outlined" class="!rounded-2xl !border-slate-400/15 !bg-[#131b31]">
+        <mat-card-header class="!pb-2">
+          <mat-icon
+            mat-card-avatar
+            [class]="d.battery.available ? batteryToneClass(d.battery.capacity) : 'text-slate-400'"
+          >
+            {{ batteryIcon(d.battery.status, d.battery.capacity) }}
+          </mat-icon>
+          <mat-card-title class="!text-sm !font-semibold !tracking-wider !text-slate-400 uppercase">
+            Bateria
+          </mat-card-title>
+          <mat-card-subtitle class="!text-xs !text-slate-300">
+            {{ d.battery.available ? translateBatteryStatus(d.battery.status) : "Indisponível" }}
+          </mat-card-subtitle>
+        </mat-card-header>
 
-        @if (d.battery.available) {
-          <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
-            {{ d.battery.capacity }}<span class="text-base font-medium text-slate-400">%</span>
-          </div>
-          <div class="mb-3 h-2 w-full overflow-hidden rounded-full bg-slate-400/15">
-            <div
-              class="h-full rounded-full transition-all duration-300"
-              [class]="batteryBarClass(d.battery.capacity)"
-              [style.width.%]="d.battery.capacity"
-            ></div>
-          </div>
-          <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
-            <span>{{ d.battery.temperatureC.toFixed(1) }} °C</span>
-            <span>{{ d.battery.voltageV.toFixed(2) }} V</span>
-            <span>{{ d.battery.currentMa }} mA</span>
-            <span>{{ d.battery.health }}</span>
-          </div>
-        } @else {
-          <p class="text-sm text-slate-400">
-            Monte
-            <code class="font-mono text-xs text-slate-300">/sys/class/power_supply/battery</code> no
-            container.
-          </p>
-        }
-      </article>
+        <mat-card-content>
+          @if (d.battery.available) {
+            <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
+              {{ d.battery.capacity }}<span class="text-base font-normal text-slate-400">%</span>
+            </div>
+            <mat-progress-bar
+              mode="determinate"
+              [value]="d.battery.capacity"
+              class="mb-3 !rounded-full"
+            ></mat-progress-bar>
+            <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
+              <span>{{ d.battery.temperatureC.toFixed(1) }} °C</span>
+              <span>{{ d.battery.voltageV.toFixed(2) }} V</span>
+              <span>{{ d.battery.currentMa }} mA</span>
+              <span>{{ d.battery.health }}</span>
+            </div>
+          } @else {
+            <p class="text-sm text-slate-400">
+              Monte <code class="font-mono text-xs">/sys/class/power_supply/battery</code> no
+              container.
+            </p>
+          }
+        </mat-card-content>
+      </mat-card>
 
       <!-- ARMAZENAMENTO -->
-      <article
-        class="rounded-2xl border border-slate-400/15 bg-[#131b31] p-5 transition hover:border-slate-400/30"
-      >
-        <div class="mb-3 flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold tracking-wider text-slate-400 uppercase"
-            >Armazenamento</span
+      <mat-card appearance="outlined" class="!rounded-2xl !border-slate-400/15 !bg-[#131b31]">
+        <mat-card-header class="!pb-2">
+          <mat-icon mat-card-avatar [class]="usageToneClass(d.storage.usedPercent)"
+            >storage</mat-icon
           >
-          <span
-            class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-            [class]="usagePillClass(d.storage.usedPercent)"
-          >
-            {{ d.storage.usedPercent }}% usado
-          </span>
-        </div>
+          <mat-card-title class="!text-sm !font-semibold !tracking-wider !text-slate-400 uppercase">
+            Armazenamento
+          </mat-card-title>
+          <mat-card-subtitle class="!text-xs !text-slate-300">
+            {{ d.storage.usedPercent }}% em uso
+          </mat-card-subtitle>
+        </mat-card-header>
 
-        <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
-          {{ formatBytes(d.storage.freeBytes)
-          }}<span class="text-base font-medium text-slate-400"> livres</span>
-        </div>
-        <div class="mb-3 h-2 w-full overflow-hidden rounded-full bg-slate-400/15">
-          <div
-            class="h-full rounded-full transition-all duration-300"
-            [class]="usageBarClass(d.storage.usedPercent)"
-            [style.width.%]="d.storage.usedPercent"
-          ></div>
-        </div>
-        <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
-          <span>Usado: {{ formatBytes(d.storage.usedBytes) }}</span>
-          <span>Total: {{ formatBytes(d.storage.totalBytes) }}</span>
-        </div>
-      </article>
+        <mat-card-content>
+          <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
+            {{ formatBytes(d.storage.freeBytes)
+            }}<span class="text-base font-normal text-slate-400"> livres</span>
+          </div>
+          <mat-progress-bar
+            mode="determinate"
+            [value]="d.storage.usedPercent"
+            class="mb-3 !rounded-full"
+          ></mat-progress-bar>
+          <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
+            <span>Usado: {{ formatBytes(d.storage.usedBytes) }}</span>
+            <span>Total: {{ formatBytes(d.storage.totalBytes) }}</span>
+          </div>
+        </mat-card-content>
+      </mat-card>
 
       <!-- MEMÓRIA RAM & UPTIME -->
-      <article
-        class="rounded-2xl border border-slate-400/15 bg-[#131b31] p-5 transition hover:border-slate-400/30"
-      >
-        <div class="mb-3 flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold tracking-wider text-slate-400 uppercase"
-            >Memória RAM</span
+      <mat-card appearance="outlined" class="!rounded-2xl !border-slate-400/15 !bg-[#131b31]">
+        <mat-card-header class="!pb-2">
+          <mat-icon mat-card-avatar [class]="usageToneClass(d.system.memory.usedPercent)"
+            >memory</mat-icon
           >
-          <span
-            class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-            [class]="usagePillClass(d.system.memory.usedPercent)"
-          >
-            {{ d.system.memory.usedPercent }}%
-          </span>
-        </div>
+          <mat-card-title class="!text-sm !font-semibold !tracking-wider !text-slate-400 uppercase">
+            Memória RAM
+          </mat-card-title>
+          <mat-card-subtitle class="!text-xs !text-slate-300">
+            Uptime: {{ formatUptime(d.system.uptimeSeconds) }}
+          </mat-card-subtitle>
+        </mat-card-header>
 
-        <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
-          {{ formatBytes(d.system.memory.usedBytes)
-          }}<span class="text-base font-medium text-slate-400">
-            / {{ formatBytes(d.system.memory.totalBytes) }}</span
-          >
-        </div>
-        <div class="mb-3 h-2 w-full overflow-hidden rounded-full bg-slate-400/15">
-          <div
-            class="h-full rounded-full transition-all duration-300"
-            [class]="usageBarClass(d.system.memory.usedPercent)"
-            [style.width.%]="d.system.memory.usedPercent"
-          ></div>
-        </div>
-        <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
-          <span>Disponível: {{ formatBytes(d.system.memory.availableBytes) }}</span>
-          <span>Uptime: {{ formatUptime(d.system.uptimeSeconds) }}</span>
-        </div>
-      </article>
+        <mat-card-content>
+          <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
+            {{ formatBytes(d.system.memory.usedBytes)
+            }}<span class="text-base font-normal text-slate-400">
+              / {{ formatBytes(d.system.memory.totalBytes) }}</span
+            >
+          </div>
+          <mat-progress-bar
+            mode="determinate"
+            [value]="d.system.memory.usedPercent"
+            class="mb-3 !rounded-full"
+          ></mat-progress-bar>
+          <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
+            <span>Disponível: {{ formatBytes(d.system.memory.availableBytes) }}</span>
+            <span>Uso: {{ d.system.memory.usedPercent }}%</span>
+          </div>
+        </mat-card-content>
+      </mat-card>
     </section>
 
     <!-- CONTAINERS DOCKER -->
     <section>
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-bold text-slate-100">Containers Docker</h2>
-          <p class="text-sm text-slate-400">
-            @if (d.docker.available) {
-              <span
-                >Docker {{ d.docker.version }} ({{ d.docker.architecture }}) ·
-                {{ d.docker.runningCount }} rodando de {{ d.docker.totalCount }}</span
-              >
-            } @else {
-              <span>Docker indisponível: {{ d.docker.error }}</span>
-            }
-          </p>
+        <div class="flex items-center gap-2.5">
+          <mat-icon class="text-sky-400">dns</mat-icon>
+          <div>
+            <h2 class="!m-0 text-lg font-bold text-slate-100">Containers Docker</h2>
+            <p class="!m-0 text-xs text-slate-400">
+              @if (d.docker.available) {
+                <span
+                  >Docker {{ d.docker.version }} ({{ d.docker.architecture }}) ·
+                  {{ d.docker.runningCount }} rodando de {{ d.docker.totalCount }}</span
+                >
+              } @else {
+                <span>Docker indisponível: {{ d.docker.error }}</span>
+              }
+            </p>
+          </div>
         </div>
 
-        <div class="flex gap-1.5 rounded-xl border border-slate-400/15 bg-[#131b31] p-1">
-          <button
-            type="button"
-            (click)="toggleFilter(false)"
-            class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition"
-            [class]="
-              !onlyRunning() ? 'bg-sky-400/20 text-sky-300' : 'text-slate-400 hover:text-slate-200'
-            "
+        <mat-button-toggle-group
+          [value]="filterMode()"
+          (change)="setFilter($event.value)"
+          aria-label="Filtrar containers"
+        >
+          <mat-button-toggle value="all">Todos ({{ d.docker.totalCount }})</mat-button-toggle>
+          <mat-button-toggle value="running"
+            >Rodando ({{ d.docker.runningCount }})</mat-button-toggle
           >
-            Todos ({{ d.docker.totalCount }})
-          </button>
-          <button
-            type="button"
-            (click)="toggleFilter(true)"
-            class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition"
-            [class]="
-              onlyRunning() ? 'bg-sky-400/20 text-sky-300' : 'text-slate-400 hover:text-slate-200'
-            "
-          >
-            Rodando ({{ d.docker.runningCount }})
-          </button>
-        </div>
+        </mat-button-toggle-group>
       </div>
 
       @if (filteredContainers().length === 0) {
-        <div
-          class="rounded-2xl border border-dashed border-slate-400/20 bg-[#131b31] px-5 py-9 text-center text-sm text-slate-400"
+        <mat-card
+          appearance="outlined"
+          class="!rounded-2xl !border-dashed !border-slate-400/20 !bg-[#131b31]"
         >
-          Nenhum container encontrado com o filtro atual.
-        </div>
+          <mat-card-content class="py-8 text-center text-sm text-slate-400">
+            Nenhum container encontrado com o filtro atual.
+          </mat-card-content>
+        </mat-card>
       } @else {
-        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           @for (c of filteredContainers(); track c.id) {
-            <article
-              class="rounded-2xl border border-slate-400/15 bg-[#131b31] p-5 transition hover:border-slate-400/30"
-            >
-              <div class="mb-2.5 flex items-center justify-between gap-2">
-                <div
-                  class="flex items-center gap-2 truncate text-base font-semibold text-slate-100"
+            <mat-card appearance="outlined" class="!rounded-2xl !border-slate-400/15 !bg-[#131b31]">
+              <mat-card-header class="!pb-2">
+                <mat-card-title
+                  class="flex items-center gap-2 !text-base !font-semibold !text-slate-100"
                 >
                   <span
                     class="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -233,56 +213,54 @@
                     "
                   ></span>
                   <span class="truncate">{{ c.name }}</span>
+                </mat-card-title>
+                <mat-card-subtitle class="break-all !text-xs !text-sky-300">
+                  {{ c.image }}
+                </mat-card-subtitle>
+              </mat-card-header>
+
+              <mat-card-content>
+                <div class="mb-3 flex items-center justify-between gap-2 text-xs text-slate-400">
+                  <span>{{ c.status }}</span>
+                  <mat-chip-set>
+                    <mat-chip [highlighted]="c.state === 'running'">{{ c.state }}</mat-chip>
+                  </mat-chip-set>
                 </div>
-                <span
-                  class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                  [class]="
-                    c.state === 'running'
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'bg-slate-400/15 text-slate-400'
-                  "
-                >
-                  {{ c.state }}
-                </span>
-              </div>
 
-              <div class="mb-1 break-all text-sm text-sky-300">{{ c.image }}</div>
-              <div class="mb-3 text-xs text-slate-400">
-                {{ c.status }} · <code class="font-mono text-slate-300">{{ c.id }}</code>
-              </div>
-
-              @if (c.ports.length > 0) {
-                <div class="flex flex-wrap gap-2">
-                  @for (p of c.ports; track p.privatePort + "-" + p.publicPort + "-" + p.type) {
-                    @if (p.publicPort) {
-                      <a
-                        class="rounded-lg border border-sky-400/35 bg-sky-400/15 px-2.5 py-1 text-xs font-semibold text-sky-300 transition hover:bg-sky-400/25"
-                        [href]="portUrl(p.publicPort)"
-                        target="_blank"
-                        rel="noopener"
-                      >
-                        :{{ p.publicPort }} ↗
-                      </a>
-                    } @else {
-                      <span
-                        class="rounded-lg bg-slate-400/15 px-2.5 py-1 text-xs font-semibold text-slate-400"
-                      >
-                        {{ p.privatePort }}/{{ p.type }}
-                      </span>
+                @if (c.ports.length > 0) {
+                  <div class="flex flex-wrap gap-2">
+                    @for (p of c.ports; track p.privatePort + "-" + p.publicPort + "-" + p.type) {
+                      @if (p.publicPort) {
+                        <a
+                          mat-stroked-button
+                          [href]="portUrl(p.publicPort)"
+                          target="_blank"
+                          rel="noopener"
+                          class="!h-8 !text-xs"
+                        >
+                          :{{ p.publicPort }}
+                          <mat-icon class="!ml-1 !h-4 !w-4 !text-base">open_in_new</mat-icon>
+                        </a>
+                      } @else {
+                        <span
+                          class="inline-flex items-center rounded-md bg-slate-400/15 px-2.5 py-1 text-xs text-slate-400"
+                        >
+                          {{ p.privatePort }}/{{ p.type }}
+                        </span>
+                      }
                     }
-                  }
-                </div>
-              }
-            </article>
+                  </div>
+                }
+              </mat-card-content>
+            </mat-card>
           }
         </div>
       }
     </section>
   } @else if (loading()) {
-    <div
-      class="rounded-2xl border border-dashed border-slate-400/20 bg-[#131b31] px-5 py-9 text-center text-sm text-slate-400"
-    >
-      Carregando dados do servidor...
+    <div class="flex flex-col items-center justify-center gap-3 py-16 text-sm text-slate-400">
+      <mat-spinner diameter="36"></mat-spinner>
+      <span>Carregando dados do servidor...</span>
     </div>
   }
-</div>
+</main>
