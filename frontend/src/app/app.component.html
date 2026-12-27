@@ -1,12 +1,24 @@
-<div class="shell">
-  <header class="topbar">
-    <div class="brand">
-      <div class="dot" [class.offline]="!!error()"></div>
+<div class="mx-auto max-w-6xl px-5 pt-7 pb-12">
+  <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3.5">
+      <div
+        class="h-3 w-3 shrink-0 rounded-full"
+        [class]="
+          error()
+            ? 'bg-rose-500 shadow-[0_0_12px_#ef4444]'
+            : 'bg-emerald-500 shadow-[0_0_12px_#22c55e]'
+        "
+      ></div>
       <div>
-        <h1>{{ data()?.system?.deviceName || 'Phone Server Home Panel' }}</h1>
-        <p class="subtitle">
+        <h1 class="text-xl font-bold tracking-tight text-slate-100">
+          {{ data()?.system?.deviceName || "Phone Server Home Panel" }}
+        </h1>
+        <p class="text-sm text-slate-400">
           @if (data(); as d) {
-            <span>{{ d.system.architecture }} · {{ d.system.cpuCores }} cores · Kernel {{ d.system.kernel }}</span>
+            <span
+              >{{ d.system.architecture }} · {{ d.system.cpuCores }} cores · Kernel
+              {{ d.system.kernel }}</span
+            >
           } @else {
             <span>Carregando telemetria do aparelho...</span>
           }
@@ -14,100 +26,141 @@
       </div>
     </div>
 
-    <div class="actions">
+    <div class="flex items-center gap-3">
       @if (lastUpdated()) {
-        <span class="updated">Atualizado às {{ lastUpdated() }}</span>
+        <span class="text-xs text-slate-400">Atualizado às {{ lastUpdated() }}</span>
       }
-      <button class="btn" (click)="refresh()" type="button">Atualizar</button>
+      <button
+        type="button"
+        (click)="refresh()"
+        class="cursor-pointer rounded-xl border border-sky-400/35 bg-sky-400/15 px-3.5 py-2 text-sm font-semibold text-sky-300 transition hover:bg-sky-400/25"
+      >
+        Atualizar
+      </button>
     </div>
   </header>
 
   @if (error(); as err) {
-    <div class="alert">{{ err }}</div>
+    <div
+      class="mb-5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-sm text-rose-200"
+    >
+      {{ err }}
+    </div>
   }
 
   @if (data(); as d) {
-    <section class="grid-metrics">
+    <section class="mb-7 grid grid-cols-1 gap-4 md:grid-cols-3">
       <!-- BATERIA -->
-      <article class="card">
-        <div class="card-head">
-          <span class="label">Bateria</span>
+      <article
+        class="rounded-2xl border border-slate-400/15 bg-[#131b31] p-5 transition hover:border-slate-400/30"
+      >
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold tracking-wider text-slate-400 uppercase">Bateria</span>
           @if (d.battery.available) {
-            <span class="pill" [attr.data-tone]="batteryTone(d.battery.capacity)">
+            <span
+              class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+              [class]="batteryPillClass(d.battery.capacity)"
+            >
               {{ translateBatteryStatus(d.battery.status) }}
             </span>
           } @else {
-            <span class="pill" data-tone="muted">Indisponível</span>
+            <span
+              class="rounded-full bg-slate-400/15 px-2.5 py-0.5 text-xs font-semibold text-slate-400"
+            >
+              Indisponível
+            </span>
           }
         </div>
 
         @if (d.battery.available) {
-          <div class="big-value">
-            {{ d.battery.capacity }}<span class="unit">%</span>
+          <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
+            {{ d.battery.capacity }}<span class="text-base font-medium text-slate-400">%</span>
           </div>
-          <div class="progress">
+          <div class="mb-3 h-2 w-full overflow-hidden rounded-full bg-slate-400/15">
             <div
-              class="bar"
-              [attr.data-tone]="batteryTone(d.battery.capacity)"
-              [style.width.%]="d.battery.capacity">
-            </div>
+              class="h-full rounded-full transition-all duration-300"
+              [class]="batteryBarClass(d.battery.capacity)"
+              [style.width.%]="d.battery.capacity"
+            ></div>
           </div>
-          <div class="meta-row">
+          <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
             <span>{{ d.battery.temperatureC.toFixed(1) }} °C</span>
             <span>{{ d.battery.voltageV.toFixed(2) }} V</span>
             <span>{{ d.battery.currentMa }} mA</span>
             <span>{{ d.battery.health }}</span>
           </div>
         } @else {
-          <p class="muted">Monte <code>/sys/class/power_supply/battery</code> no container para exibir a bateria.</p>
+          <p class="text-sm text-slate-400">
+            Monte
+            <code class="font-mono text-xs text-slate-300">/sys/class/power_supply/battery</code> no
+            container.
+          </p>
         }
       </article>
 
       <!-- ARMAZENAMENTO -->
-      <article class="card">
-        <div class="card-head">
-          <span class="label">Armazenamento</span>
-          <span class="pill" [attr.data-tone]="usageTone(d.storage.usedPercent)">
+      <article
+        class="rounded-2xl border border-slate-400/15 bg-[#131b31] p-5 transition hover:border-slate-400/30"
+      >
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold tracking-wider text-slate-400 uppercase"
+            >Armazenamento</span
+          >
+          <span
+            class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+            [class]="usagePillClass(d.storage.usedPercent)"
+          >
             {{ d.storage.usedPercent }}% usado
           </span>
         </div>
 
-        <div class="big-value">
-          {{ formatBytes(d.storage.freeBytes) }}<span class="unit"> livres</span>
+        <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
+          {{ formatBytes(d.storage.freeBytes)
+          }}<span class="text-base font-medium text-slate-400"> livres</span>
         </div>
-        <div class="progress">
+        <div class="mb-3 h-2 w-full overflow-hidden rounded-full bg-slate-400/15">
           <div
-            class="bar"
-            [attr.data-tone]="usageTone(d.storage.usedPercent)"
-            [style.width.%]="d.storage.usedPercent">
-          </div>
+            class="h-full rounded-full transition-all duration-300"
+            [class]="usageBarClass(d.storage.usedPercent)"
+            [style.width.%]="d.storage.usedPercent"
+          ></div>
         </div>
-        <div class="meta-row">
+        <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
           <span>Usado: {{ formatBytes(d.storage.usedBytes) }}</span>
           <span>Total: {{ formatBytes(d.storage.totalBytes) }}</span>
         </div>
       </article>
 
       <!-- MEMÓRIA RAM & UPTIME -->
-      <article class="card">
-        <div class="card-head">
-          <span class="label">Memória RAM</span>
-          <span class="pill" [attr.data-tone]="usageTone(d.system.memory.usedPercent)">
+      <article
+        class="rounded-2xl border border-slate-400/15 bg-[#131b31] p-5 transition hover:border-slate-400/30"
+      >
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold tracking-wider text-slate-400 uppercase"
+            >Memória RAM</span
+          >
+          <span
+            class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+            [class]="usagePillClass(d.system.memory.usedPercent)"
+          >
             {{ d.system.memory.usedPercent }}%
           </span>
         </div>
 
-        <div class="big-value">
-          {{ formatBytes(d.system.memory.usedBytes) }}<span class="unit"> / {{ formatBytes(d.system.memory.totalBytes) }}</span>
+        <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
+          {{ formatBytes(d.system.memory.usedBytes)
+          }}<span class="text-base font-medium text-slate-400">
+            / {{ formatBytes(d.system.memory.totalBytes) }}</span
+          >
         </div>
-        <div class="progress">
+        <div class="mb-3 h-2 w-full overflow-hidden rounded-full bg-slate-400/15">
           <div
-            class="bar"
-            [attr.data-tone]="usageTone(d.system.memory.usedPercent)"
-            [style.width.%]="d.system.memory.usedPercent">
-          </div>
+            class="h-full rounded-full transition-all duration-300"
+            [class]="usageBarClass(d.system.memory.usedPercent)"
+            [style.width.%]="d.system.memory.usedPercent"
+          ></div>
         </div>
-        <div class="meta-row">
+        <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
           <span>Disponível: {{ formatBytes(d.system.memory.availableBytes) }}</span>
           <span>Uptime: {{ formatUptime(d.system.uptimeSeconds) }}</span>
         </div>
@@ -115,69 +168,107 @@
     </section>
 
     <!-- CONTAINERS DOCKER -->
-    <section class="containers-section">
-      <div class="section-head">
+    <section>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2>Containers Docker</h2>
-          <p class="subtitle">
+          <h2 class="text-lg font-bold text-slate-100">Containers Docker</h2>
+          <p class="text-sm text-slate-400">
             @if (d.docker.available) {
-              <span>Docker {{ d.docker.version }} ({{ d.docker.architecture }}) · {{ d.docker.runningCount }} rodando de {{ d.docker.totalCount }}</span>
+              <span
+                >Docker {{ d.docker.version }} ({{ d.docker.architecture }}) ·
+                {{ d.docker.runningCount }} rodando de {{ d.docker.totalCount }}</span
+              >
             } @else {
               <span>Docker indisponível: {{ d.docker.error }}</span>
             }
           </p>
         </div>
 
-        <div class="tabs">
+        <div class="flex gap-1.5 rounded-xl border border-slate-400/15 bg-[#131b31] p-1">
           <button
-            class="tab"
-            [class.active]="!onlyRunning()"
+            type="button"
             (click)="toggleFilter(false)"
-            type="button">
+            class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+            [class]="
+              !onlyRunning() ? 'bg-sky-400/20 text-sky-300' : 'text-slate-400 hover:text-slate-200'
+            "
+          >
             Todos ({{ d.docker.totalCount }})
           </button>
           <button
-            class="tab"
-            [class.active]="onlyRunning()"
+            type="button"
             (click)="toggleFilter(true)"
-            type="button">
+            class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+            [class]="
+              onlyRunning() ? 'bg-sky-400/20 text-sky-300' : 'text-slate-400 hover:text-slate-200'
+            "
+          >
             Rodando ({{ d.docker.runningCount }})
           </button>
         </div>
       </div>
 
       @if (filteredContainers().length === 0) {
-        <div class="empty">Nenhum container encontrado com o filtro atual.</div>
+        <div
+          class="rounded-2xl border border-dashed border-slate-400/20 bg-[#131b31] px-5 py-9 text-center text-sm text-slate-400"
+        >
+          Nenhum container encontrado com o filtro atual.
+        </div>
       } @else {
-        <div class="grid-containers">
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           @for (c of filteredContainers(); track c.id) {
-            <article class="card container-card">
-              <div class="card-head">
-                <div class="container-title">
-                  <span class="state-dot" [class.running]="c.state === 'running'"></span>
-                  <strong>{{ c.name }}</strong>
+            <article
+              class="rounded-2xl border border-slate-400/15 bg-[#131b31] p-5 transition hover:border-slate-400/30"
+            >
+              <div class="mb-2.5 flex items-center justify-between gap-2">
+                <div
+                  class="flex items-center gap-2 truncate text-base font-semibold text-slate-100"
+                >
+                  <span
+                    class="h-2.5 w-2.5 shrink-0 rounded-full"
+                    [class]="
+                      c.state === 'running'
+                        ? 'bg-emerald-500 shadow-[0_0_8px_#22c55e]'
+                        : 'bg-slate-500'
+                    "
+                  ></span>
+                  <span class="truncate">{{ c.name }}</span>
                 </div>
-                <span class="pill" [attr.data-tone]="c.state === 'running' ? 'ok' : 'muted'">
+                <span
+                  class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  [class]="
+                    c.state === 'running'
+                      ? 'bg-emerald-500/15 text-emerald-300'
+                      : 'bg-slate-400/15 text-slate-400'
+                  "
+                >
                   {{ c.state }}
                 </span>
               </div>
 
-              <div class="container-image">{{ c.image }}</div>
-              <div class="container-status">{{ c.status }} · <code>{{ c.id }}</code></div>
+              <div class="mb-1 break-all text-sm text-sky-300">{{ c.image }}</div>
+              <div class="mb-3 text-xs text-slate-400">
+                {{ c.status }} · <code class="font-mono text-slate-300">{{ c.id }}</code>
+              </div>
 
               @if (c.ports.length > 0) {
-                <div class="ports">
-                  @for (p of c.ports; track p.privatePort + '-' + p.publicPort + '-' + p.type) {
+                <div class="flex flex-wrap gap-2">
+                  @for (p of c.ports; track p.privatePort + "-" + p.publicPort + "-" + p.type) {
                     @if (p.publicPort) {
                       <a
-                        class="port-badge clickable"
+                        class="rounded-lg border border-sky-400/35 bg-sky-400/15 px-2.5 py-1 text-xs font-semibold text-sky-300 transition hover:bg-sky-400/25"
                         [href]="portUrl(p.publicPort)"
                         target="_blank"
-                        rel="noopener">
+                        rel="noopener"
+                      >
                         :{{ p.publicPort }} ↗
                       </a>
                     } @else {
-                      <span class="port-badge">{{ p.privatePort }}/{{ p.type }}</span>
+                      <span
+                        class="rounded-lg bg-slate-400/15 px-2.5 py-1 text-xs font-semibold text-slate-400"
+                      >
+                        {{ p.privatePort }}/{{ p.type }}
+                      </span>
                     }
                   }
                 </div>
@@ -188,6 +279,10 @@
       }
     </section>
   } @else if (loading()) {
-    <div class="empty">Carregando dados do servidor...</div>
+    <div
+      class="rounded-2xl border border-dashed border-slate-400/20 bg-[#131b31] px-5 py-9 text-center text-sm text-slate-400"
+    >
+      Carregando dados do servidor...
+    </div>
   }
 </div>

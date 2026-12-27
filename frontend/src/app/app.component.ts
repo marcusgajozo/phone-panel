@@ -1,12 +1,11 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { DashboardService } from './services/dashboard.service';
-import { ContainerInfo, DashboardResponse } from './models/dashboard.model';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from "@angular/core";
+import { DashboardService } from "./services/dashboard.service";
+import { ContainerInfo, DashboardResponse } from "./models/dashboard.model";
 
 @Component({
-  selector: 'app-root',
+  selector: "app-root",
   standalone: true,
-  templateUrl: './app.component.html',
-  styleUrl: './app.component.css',
+  templateUrl: "./app.component.html",
 })
 export class AppComponent implements OnInit, OnDestroy {
   private readonly dashboardService = inject(DashboardService);
@@ -15,15 +14,15 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly data = signal<DashboardResponse | null>(null);
   readonly loading = signal<boolean>(true);
   readonly error = signal<string | null>(null);
-  readonly lastUpdated = signal<string>('');
+  readonly lastUpdated = signal<string>("");
   readonly onlyRunning = signal<boolean>(false);
-  readonly hostAddress = window.location.hostname || 'localhost';
+  readonly hostAddress = window.location.hostname || "localhost";
 
   readonly filteredContainers = computed<ContainerInfo[]>(() => {
     const docker = this.data()?.docker;
     if (!docker) return [];
     return this.onlyRunning()
-      ? docker.containers.filter((c) => c.state.toLowerCase() === 'running')
+      ? docker.containers.filter((c) => c.state.toLowerCase() === "running")
       : docker.containers;
   });
 
@@ -44,10 +43,10 @@ export class AppComponent implements OnInit, OnDestroy {
         this.data.set(res);
         this.error.set(null);
         this.loading.set(false);
-        this.lastUpdated.set(new Date().toLocaleTimeString('pt-BR'));
+        this.lastUpdated.set(new Date().toLocaleTimeString("pt-BR"));
       },
       error: () => {
-        this.error.set('Não foi possível conectar à API /api/dashboard');
+        this.error.set("Não foi possível conectar à API /api/dashboard");
         this.loading.set(false);
       },
     });
@@ -57,28 +56,40 @@ export class AppComponent implements OnInit, OnDestroy {
     this.onlyRunning.set(onlyRunning);
   }
 
-  batteryTone(capacity: number): 'ok' | 'warn' | 'crit' {
-    if (capacity >= 50) return 'ok';
-    if (capacity >= 20) return 'warn';
-    return 'crit';
+  batteryPillClass(capacity: number): string {
+    if (capacity >= 50) return "bg-emerald-500/15 text-emerald-300";
+    if (capacity >= 20) return "bg-amber-500/15 text-amber-300";
+    return "bg-rose-500/15 text-rose-300";
   }
 
-  usageTone(percent: number): 'ok' | 'warn' | 'crit' {
-    if (percent < 70) return 'ok';
-    if (percent < 88) return 'warn';
-    return 'crit';
+  batteryBarClass(capacity: number): string {
+    if (capacity >= 50) return "bg-emerald-500";
+    if (capacity >= 20) return "bg-amber-500";
+    return "bg-rose-500";
+  }
+
+  usagePillClass(percent: number): string {
+    if (percent < 70) return "bg-emerald-500/15 text-emerald-300";
+    if (percent < 88) return "bg-amber-500/15 text-amber-300";
+    return "bg-rose-500/15 text-rose-300";
+  }
+
+  usageBarClass(percent: number): string {
+    if (percent < 70) return "bg-emerald-500";
+    if (percent < 88) return "bg-amber-500";
+    return "bg-rose-500";
   }
 
   formatBytes(bytes: number): string {
-    if (!bytes || bytes <= 0) return '0 B';
-    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    if (!bytes || bytes <= 0) return "0 B";
+    const units = ["B", "KB", "MB", "GB", "TB"];
     const exp = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
     const val = bytes / Math.pow(1024, exp);
     return `${val.toFixed(exp >= 3 ? 1 : 0)} ${units[exp]}`;
   }
 
   formatUptime(seconds: number): string {
-    if (!seconds || seconds < 0) return '0m';
+    if (!seconds || seconds < 0) return "0m";
     const d = Math.floor(seconds / 86400);
     const h = Math.floor((seconds % 86400) / 3600);
     const m = Math.floor((seconds % 3600) / 60);
@@ -88,17 +99,22 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   portUrl(port: number): string {
-    const protocol = port === 9443 || port === 443 ? 'https' : 'http';
+    const protocol = port === 9443 || port === 443 ? "https" : "http";
     return `${protocol}://${this.hostAddress}:${port}`;
   }
 
   translateBatteryStatus(status: string): string {
     switch (status.toLowerCase()) {
-      case 'charging': return 'Carregando';
-      case 'discharging': return 'Na bateria';
-      case 'full': return 'Carga completa';
-      case 'not charging': return 'Conectado (sem carga)';
-      default: return status;
+      case "charging":
+        return "Carregando";
+      case "discharging":
+        return "Na bateria";
+      case "full":
+        return "Carga completa";
+      case "not charging":
+        return "Conectado (sem carga)";
+      default:
+        return status;
     }
   }
 }
