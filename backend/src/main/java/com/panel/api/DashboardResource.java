@@ -29,6 +29,7 @@ public class DashboardResource {
     @Inject
     DockerSocketService dockerSocketService;
 
+    // TODO: Suportar agregação de múltiplos aparelhos — ver backend/docs/Pendências/001-monitoramento-multi-dispositivos.md
     @GET
     @Path("/dashboard")
     public DashboardResponse dashboard() {

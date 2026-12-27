@@ -33,6 +33,7 @@ public class DockerSocketService {
     @Inject
     ObjectMapper objectMapper;
 
+    // TODO: Avaliar ações seguras (start/stop/restart) nos containers — ver backend/docs/Pendências/003-acoes-basicas-containers-docker.md
     public DockerInfo readDocker() {
         Path socket = Path.of(dockerSocketPath);
         if (!Files.exists(socket)) {

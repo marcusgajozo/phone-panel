@@ -29,10 +29,16 @@ Monorepo leve feito sob medida para rodar no **Samsung Galaxy A10s (`linux/arm64
 phone-panel/
 ├── .github/workflows/build-and-publish.yml  # Testa Angular + Quarkus e publica no GHCR (arm64 + amd64)
 ├── backend/                                 # API REST Java 25 + Quarkus (/api/dashboard, /api/health)
-├── frontend/                                # SPA Angular 21 LTS (embutido no Quarkus no build)
+│   └── docs/                                # Visão geral, arquitetura, commits, branches, ADRs (Nygard) e Pendências
+├── frontend/                                # SPA Angular 21 LTS + Material M3 + Tailwind 4
+│   └── docs/                                # Visão geral, arquitetura, commits, branches, ADRs (Nygard) e Pendências
 ├── deploy/docker-compose.yml                # Pronto para colar como Stack no Portainer do Galaxy A10s
 └── Dockerfile                               # Multi-stage rápido (--platform=$BUILDPLATFORM nos builds)
 ```
+
+## Documentação dos Projetos
+- **Backend:** [backend/docs/README.md](backend/docs/README.md) (inclui [ADRs](backend/docs/adrs/README.md) e [Pendências](backend/docs/Pendências/README.md))
+- **Frontend:** [frontend/docs/README.md](frontend/docs/README.md) (inclui [ADRs](frontend/docs/adrs/README.md) e [Pendências](frontend/docs/Pendências/README.md))
 
 ---
 

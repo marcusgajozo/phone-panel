@@ -29,6 +29,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly dashboardService = inject(DashboardService);
   private timer: ReturnType<typeof setInterval> | null = null;
 
+  // TODO: Adicionar seletor para múltiplos aparelhos (A10s + Moto E4 Plus) — ver frontend/docs/Pendências/001-seletor-de-dispositivos-homelab.md
   readonly data = signal<DashboardResponse | null>(null);
   readonly loading = signal<boolean>(true);
   readonly error = signal<string | null>(null);

@@ -51,6 +51,7 @@ public class CpuMetricsService {
         }
     }
 
+    // TODO: Avaliar envio de métricas em tempo real via SSE/WebSocket — ver backend/docs/Pendências/002-sse-ou-websocket-metricas-cpu.md
     public synchronized CpuInfo snapshot(double load1m, double load5m, double load15m) {
         int cores = !lastPerCoreUsage.isEmpty()
                 ? lastPerCoreUsage.size()
