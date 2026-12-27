@@ -1,0 +1,19 @@
+services:
+  phone-panel:
+    image: ghcr.io/marcusgajozo/phone-panel:latest
+    container_name: phone-panel
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      PANEL_DEVICE_NAME: "Samsung Galaxy A10s (SM-A107M)"
+      PANEL_BATTERY_PATH: "/host/sys/battery"
+      PANEL_STORAGE_PATH: "/host/rootfs"
+      PANEL_PROC_PATH: "/host/proc"
+      PANEL_DOCKER_SOCKET: "/var/run/docker.sock"
+      JAVA_OPTS: "-XX:+UseSerialGC -Xms32m -Xmx128m"
+    volumes:
+      - /sys/class/power_supply/battery:/host/sys/battery:ro
+      - /proc:/host/proc:ro
+      - /:/host/rootfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro

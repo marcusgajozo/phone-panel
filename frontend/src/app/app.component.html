@@ -1,0 +1,193 @@
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="dot" [class.offline]="!!error()"></div>
+      <div>
+        <h1>{{ data()?.system?.deviceName || 'Phone Server Home Panel' }}</h1>
+        <p class="subtitle">
+          @if (data(); as d) {
+            <span>{{ d.system.architecture }} · {{ d.system.cpuCores }} cores · Kernel {{ d.system.kernel }}</span>
+          } @else {
+            <span>Carregando telemetria do aparelho...</span>
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="actions">
+      @if (lastUpdated()) {
+        <span class="updated">Atualizado às {{ lastUpdated() }}</span>
+      }
+      <button class="btn" (click)="refresh()" type="button">Atualizar</button>
+    </div>
+  </header>
+
+  @if (error(); as err) {
+    <div class="alert">{{ err }}</div>
+  }
+
+  @if (data(); as d) {
+    <section class="grid-metrics">
+      <!-- BATERIA -->
+      <article class="card">
+        <div class="card-head">
+          <span class="label">Bateria</span>
+          @if (d.battery.available) {
+            <span class="pill" [attr.data-tone]="batteryTone(d.battery.capacity)">
+              {{ translateBatteryStatus(d.battery.status) }}
+            </span>
+          } @else {
+            <span class="pill" data-tone="muted">Indisponível</span>
+          }
+        </div>
+
+        @if (d.battery.available) {
+          <div class="big-value">
+            {{ d.battery.capacity }}<span class="unit">%</span>
+          </div>
+          <div class="progress">
+            <div
+              class="bar"
+              [attr.data-tone]="batteryTone(d.battery.capacity)"
+              [style.width.%]="d.battery.capacity">
+            </div>
+          </div>
+          <div class="meta-row">
+            <span>{{ d.battery.temperatureC.toFixed(1) }} °C</span>
+            <span>{{ d.battery.voltageV.toFixed(2) }} V</span>
+            <span>{{ d.battery.currentMa }} mA</span>
+            <span>{{ d.battery.health }}</span>
+          </div>
+        } @else {
+          <p class="muted">Monte <code>/sys/class/power_supply/battery</code> no container para exibir a bateria.</p>
+        }
+      </article>
+
+      <!-- ARMAZENAMENTO -->
+      <article class="card">
+        <div class="card-head">
+          <span class="label">Armazenamento</span>
+          <span class="pill" [attr.data-tone]="usageTone(d.storage.usedPercent)">
+            {{ d.storage.usedPercent }}% usado
+          </span>
+        </div>
+
+        <div class="big-value">
+          {{ formatBytes(d.storage.freeBytes) }}<span class="unit"> livres</span>
+        </div>
+        <div class="progress">
+          <div
+            class="bar"
+            [attr.data-tone]="usageTone(d.storage.usedPercent)"
+            [style.width.%]="d.storage.usedPercent">
+          </div>
+        </div>
+        <div class="meta-row">
+          <span>Usado: {{ formatBytes(d.storage.usedBytes) }}</span>
+          <span>Total: {{ formatBytes(d.storage.totalBytes) }}</span>
+        </div>
+      </article>
+
+      <!-- MEMÓRIA RAM & UPTIME -->
+      <article class="card">
+        <div class="card-head">
+          <span class="label">Memória RAM</span>
+          <span class="pill" [attr.data-tone]="usageTone(d.system.memory.usedPercent)">
+            {{ d.system.memory.usedPercent }}%
+          </span>
+        </div>
+
+        <div class="big-value">
+          {{ formatBytes(d.system.memory.usedBytes) }}<span class="unit"> / {{ formatBytes(d.system.memory.totalBytes) }}</span>
+        </div>
+        <div class="progress">
+          <div
+            class="bar"
+            [attr.data-tone]="usageTone(d.system.memory.usedPercent)"
+            [style.width.%]="d.system.memory.usedPercent">
+          </div>
+        </div>
+        <div class="meta-row">
+          <span>Disponível: {{ formatBytes(d.system.memory.availableBytes) }}</span>
+          <span>Uptime: {{ formatUptime(d.system.uptimeSeconds) }}</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- CONTAINERS DOCKER -->
+    <section class="containers-section">
+      <div class="section-head">
+        <div>
+          <h2>Containers Docker</h2>
+          <p class="subtitle">
+            @if (d.docker.available) {
+              <span>Docker {{ d.docker.version }} ({{ d.docker.architecture }}) · {{ d.docker.runningCount }} rodando de {{ d.docker.totalCount }}</span>
+            } @else {
+              <span>Docker indisponível: {{ d.docker.error }}</span>
+            }
+          </p>
+        </div>
+
+        <div class="tabs">
+          <button
+            class="tab"
+            [class.active]="!onlyRunning()"
+            (click)="toggleFilter(false)"
+            type="button">
+            Todos ({{ d.docker.totalCount }})
+          </button>
+          <button
+            class="tab"
+            [class.active]="onlyRunning()"
+            (click)="toggleFilter(true)"
+            type="button">
+            Rodando ({{ d.docker.runningCount }})
+          </button>
+        </div>
+      </div>
+
+      @if (filteredContainers().length === 0) {
+        <div class="empty">Nenhum container encontrado com o filtro atual.</div>
+      } @else {
+        <div class="grid-containers">
+          @for (c of filteredContainers(); track c.id) {
+            <article class="card container-card">
+              <div class="card-head">
+                <div class="container-title">
+                  <span class="state-dot" [class.running]="c.state === 'running'"></span>
+                  <strong>{{ c.name }}</strong>
+                </div>
+                <span class="pill" [attr.data-tone]="c.state === 'running' ? 'ok' : 'muted'">
+                  {{ c.state }}
+                </span>
+              </div>
+
+              <div class="container-image">{{ c.image }}</div>
+              <div class="container-status">{{ c.status }} · <code>{{ c.id }}</code></div>
+
+              @if (c.ports.length > 0) {
+                <div class="ports">
+                  @for (p of c.ports; track p.privatePort + '-' + p.publicPort + '-' + p.type) {
+                    @if (p.publicPort) {
+                      <a
+                        class="port-badge clickable"
+                        [href]="portUrl(p.publicPort)"
+                        target="_blank"
+                        rel="noopener">
+                        :{{ p.publicPort }} ↗
+                      </a>
+                    } @else {
+                      <span class="port-badge">{{ p.privatePort }}/{{ p.type }}</span>
+                    }
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  } @else if (loading()) {
+    <div class="empty">Carregando dados do servidor...</div>
+  }
+</div>

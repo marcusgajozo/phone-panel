@@ -1,0 +1,104 @@
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { DashboardService } from './services/dashboard.service';
+import { ContainerInfo, DashboardResponse } from './models/dashboard.model';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  templateUrl: './app.component.html',
+  styleUrl: './app.component.css',
+})
+export class AppComponent implements OnInit, OnDestroy {
+  private readonly dashboardService = inject(DashboardService);
+  private timer: ReturnType<typeof setInterval> | null = null;
+
+  readonly data = signal<DashboardResponse | null>(null);
+  readonly loading = signal<boolean>(true);
+  readonly error = signal<string | null>(null);
+  readonly lastUpdated = signal<string>('');
+  readonly onlyRunning = signal<boolean>(false);
+  readonly hostAddress = window.location.hostname || 'localhost';
+
+  readonly filteredContainers = computed<ContainerInfo[]>(() => {
+    const docker = this.data()?.docker;
+    if (!docker) return [];
+    return this.onlyRunning()
+      ? docker.containers.filter((c) => c.state.toLowerCase() === 'running')
+      : docker.containers;
+  });
+
+  ngOnInit(): void {
+    this.refresh();
+    this.timer = setInterval(() => this.refresh(), 5000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+    }
+  }
+
+  refresh(): void {
+    this.dashboardService.getDashboard().subscribe({
+      next: (res) => {
+        this.data.set(res);
+        this.error.set(null);
+        this.loading.set(false);
+        this.lastUpdated.set(new Date().toLocaleTimeString('pt-BR'));
+      },
+      error: () => {
+        this.error.set('Não foi possível conectar à API /api/dashboard');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  toggleFilter(onlyRunning: boolean): void {
+    this.onlyRunning.set(onlyRunning);
+  }
+
+  batteryTone(capacity: number): 'ok' | 'warn' | 'crit' {
+    if (capacity >= 50) return 'ok';
+    if (capacity >= 20) return 'warn';
+    return 'crit';
+  }
+
+  usageTone(percent: number): 'ok' | 'warn' | 'crit' {
+    if (percent < 70) return 'ok';
+    if (percent < 88) return 'warn';
+    return 'crit';
+  }
+
+  formatBytes(bytes: number): string {
+    if (!bytes || bytes <= 0) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const exp = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    const val = bytes / Math.pow(1024, exp);
+    return `${val.toFixed(exp >= 3 ? 1 : 0)} ${units[exp]}`;
+  }
+
+  formatUptime(seconds: number): string {
+    if (!seconds || seconds < 0) return '0m';
+    const d = Math.floor(seconds / 86400);
+    const h = Math.floor((seconds % 86400) / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    if (d > 0) return `${d}d ${h}h ${m}m`;
+    if (h > 0) return `${h}h ${m}m`;
+    return `${m}m`;
+  }
+
+  portUrl(port: number): string {
+    const protocol = port === 9443 || port === 443 ? 'https' : 'http';
+    return `${protocol}://${this.hostAddress}:${port}`;
+  }
+
+  translateBatteryStatus(status: string): string {
+    switch (status.toLowerCase()) {
+      case 'charging': return 'Carregando';
+      case 'discharging': return 'Na bateria';
+      case 'full': return 'Carga completa';
+      case 'not charging': return 'Conectado (sem carga)';
+      default: return status;
+    }
+  }
+}
