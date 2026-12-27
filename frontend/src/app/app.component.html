@@ -24,9 +24,10 @@
 
     <div class="flex shrink-0 items-center gap-3">
       @if (lastUpdated()) {
-        <span class="hidden text-xs text-slate-400 sm:inline"
-          >Atualizado às {{ lastUpdated() }}</span
-        >
+        <span class="hidden items-center gap-1.5 text-xs text-slate-400 sm:inline-flex">
+          <span class="h-2 w-2 animate-pulse rounded-full bg-sky-400"></span>
+          Tempo real · {{ lastUpdated() }}
+        </span>
       }
       <button mat-flat-button (click)="refresh()" type="button">
         <mat-icon>refresh</mat-icon>
@@ -47,28 +48,48 @@
   }
 
   @if (data(); as d) {
-    <section class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+    <section class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       <!-- BATERIA -->
       <mat-card appearance="outlined" class="!rounded-2xl !border-slate-400/15 !bg-[#131b31]">
         <mat-card-header class="!pb-2">
           <mat-icon
             mat-card-avatar
-            [class]="d.battery.available ? batteryToneClass(d.battery.capacity) : 'text-slate-400'"
+            [class]="
+              d.battery.available
+                ? d.battery.charging
+                  ? 'text-emerald-400'
+                  : batteryToneClass(d.battery.capacity)
+                : 'text-slate-400'
+            "
           >
-            {{ batteryIcon(d.battery.status, d.battery.capacity) }}
+            {{ batteryIcon(d.battery.charging, d.battery.capacity) }}
           </mat-icon>
           <mat-card-title class="!text-sm !font-semibold !tracking-wider !text-slate-400 uppercase">
             Bateria
           </mat-card-title>
           <mat-card-subtitle class="!text-xs !text-slate-300">
-            {{ d.battery.available ? translateBatteryStatus(d.battery.status) : "Indisponível" }}
+            {{
+              d.battery.available
+                ? translateBatteryStatus(d.battery.status, d.battery.charging)
+                : "Indisponível"
+            }}
           </mat-card-subtitle>
         </mat-card-header>
 
         <mat-card-content>
           @if (d.battery.available) {
-            <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
-              {{ d.battery.capacity }}<span class="text-base font-normal text-slate-400">%</span>
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-3xl font-bold tracking-tight text-slate-100">
+                {{ d.battery.capacity }}<span class="text-base font-normal text-slate-400">%</span>
+              </div>
+              @if (d.battery.charging) {
+                <span
+                  class="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-300"
+                >
+                  <mat-icon class="!h-3.5 !w-3.5 animate-pulse !text-sm">bolt</mat-icon>
+                  Carregando
+                </span>
+              }
             </div>
             <mat-progress-bar
               mode="determinate"
@@ -79,7 +100,6 @@
               <span>{{ d.battery.temperatureC.toFixed(1) }} °C</span>
               <span>{{ d.battery.voltageV.toFixed(2) }} V</span>
               <span>{{ d.battery.currentMa }} mA</span>
-              <span>{{ d.battery.health }}</span>
             </div>
           } @else {
             <p class="text-sm text-slate-400">
@@ -90,34 +110,75 @@
         </mat-card-content>
       </mat-card>
 
-      <!-- ARMAZENAMENTO -->
+      <!-- CPU EM TEMPO REAL -->
       <mat-card appearance="outlined" class="!rounded-2xl !border-slate-400/15 !bg-[#131b31]">
         <mat-card-header class="!pb-2">
-          <mat-icon mat-card-avatar [class]="usageToneClass(d.storage.usedPercent)"
-            >storage</mat-icon
+          <mat-icon mat-card-avatar [class]="usageToneClass(d.system.cpu.usagePercent)"
+            >speed</mat-icon
           >
           <mat-card-title class="!text-sm !font-semibold !tracking-wider !text-slate-400 uppercase">
-            Armazenamento
+            CPU em Tempo Real
           </mat-card-title>
           <mat-card-subtitle class="!text-xs !text-slate-300">
-            {{ d.storage.usedPercent }}% em uso
+            {{ d.system.cpu.cores }} núcleos · Load {{ d.system.cpu.load1m.toFixed(2) }}
           </mat-card-subtitle>
         </mat-card-header>
 
         <mat-card-content>
-          <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
-            {{ formatBytes(d.storage.freeBytes)
-            }}<span class="text-base font-normal text-slate-400"> livres</span>
+          <div class="mb-2 flex items-baseline justify-between gap-2">
+            <div class="text-3xl font-bold tracking-tight text-slate-100">
+              {{ d.system.cpu.usagePercent.toFixed(1)
+              }}<span class="text-base font-normal text-slate-400">%</span>
+            </div>
+            <span class="text-xs text-slate-400">últimos 30s</span>
           </div>
-          <mat-progress-bar
-            mode="determinate"
-            [value]="d.storage.usedPercent"
-            class="mb-3 !rounded-full"
-          ></mat-progress-bar>
-          <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
-            <span>Usado: {{ formatBytes(d.storage.usedBytes) }}</span>
-            <span>Total: {{ formatBytes(d.storage.totalBytes) }}</span>
-          </div>
+
+          @if (cpuSparklinePoints()) {
+            <div
+              class="mb-2.5 overflow-hidden rounded-lg border border-slate-400/10 bg-[#0b1020]/70 p-1"
+            >
+              <svg viewBox="0 0 240 44" class="h-11 w-full" preserveAspectRatio="none">
+                <polygon
+                  [attr.points]="cpuSparklineArea()"
+                  fill="rgba(56, 189, 248, 0.16)"
+                ></polygon>
+                <polyline
+                  [attr.points]="cpuSparklinePoints()"
+                  fill="none"
+                  stroke="#38bdf8"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                ></polyline>
+              </svg>
+            </div>
+          } @else {
+            <mat-progress-bar
+              mode="determinate"
+              [value]="d.system.cpu.usagePercent"
+              class="mb-3 !rounded-full"
+            ></mat-progress-bar>
+          }
+
+          @if (d.system.cpu.perCorePercent.length > 0) {
+            <div class="grid grid-cols-4 gap-1.5 text-[10px] text-slate-400">
+              @for (pct of d.system.cpu.perCorePercent; track $index) {
+                <div class="flex flex-col gap-0.5">
+                  <div class="flex justify-between">
+                    <span>C{{ $index }}</span>
+                    <span class="text-slate-300">{{ pct.toFixed(0) }}%</span>
+                  </div>
+                  <div class="h-1 w-full overflow-hidden rounded-full bg-slate-400/15">
+                    <div
+                      class="h-full rounded-full transition-all duration-300"
+                      [class]="coreBarClass(pct)"
+                      [style.width.%]="pct"
+                    ></div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
         </mat-card-content>
       </mat-card>
 
@@ -150,6 +211,37 @@
           <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
             <span>Disponível: {{ formatBytes(d.system.memory.availableBytes) }}</span>
             <span>Uso: {{ d.system.memory.usedPercent }}%</span>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- ARMAZENAMENTO -->
+      <mat-card appearance="outlined" class="!rounded-2xl !border-slate-400/15 !bg-[#131b31]">
+        <mat-card-header class="!pb-2">
+          <mat-icon mat-card-avatar [class]="usageToneClass(d.storage.usedPercent)"
+            >storage</mat-icon
+          >
+          <mat-card-title class="!text-sm !font-semibold !tracking-wider !text-slate-400 uppercase">
+            Armazenamento
+          </mat-card-title>
+          <mat-card-subtitle class="!text-xs !text-slate-300">
+            {{ d.storage.usedPercent }}% em uso
+          </mat-card-subtitle>
+        </mat-card-header>
+
+        <mat-card-content>
+          <div class="mb-3 text-3xl font-bold tracking-tight text-slate-100">
+            {{ formatBytes(d.storage.freeBytes)
+            }}<span class="text-base font-normal text-slate-400"> livres</span>
+          </div>
+          <mat-progress-bar
+            mode="determinate"
+            [value]="d.storage.usedPercent"
+            class="mb-3 !rounded-full"
+          ></mat-progress-bar>
+          <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-400">
+            <span>Usado: {{ formatBytes(d.storage.usedBytes) }}</span>
+            <span>Total: {{ formatBytes(d.storage.totalBytes) }}</span>
           </div>
         </mat-card-content>
       </mat-card>

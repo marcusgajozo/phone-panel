@@ -1,8 +1,10 @@
 package com.panel.service;
 
+import com.panel.model.DashboardModels.CpuInfo;
 import com.panel.model.DashboardModels.MemoryInfo;
 import com.panel.model.DashboardModels.SystemInfo;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.net.InetAddress;
@@ -19,10 +21,14 @@ public class SystemService {
     @ConfigProperty(name = "panel.proc-path", defaultValue = "/host/proc")
     String configuredProcPath;
 
+    @Inject
+    CpuMetricsService cpuMetricsService;
+
     public SystemInfo readSystem() {
         Path procDir = resolveProcDir();
         MemoryInfo memory = readMemory(procDir.resolve("meminfo"));
         double[] loads = readLoadAvg(procDir.resolve("loadavg"));
+        CpuInfo cpu = cpuMetricsService.snapshot(loads[0], loads[1], loads[2]);
         long uptimeSeconds = readUptime(procDir.resolve("uptime"));
         String kernel = readKernel(procDir.resolve("sys/kernel/osrelease"));
         String hostname = readHostname(procDir.resolve("sys/kernel/hostname"));
@@ -32,12 +38,13 @@ public class SystemService {
                 hostname,
                 System.getProperty("os.arch", "unknown"),
                 kernel,
-                Runtime.getRuntime().availableProcessors(),
+                cpu.cores(),
                 loads[0],
                 loads[1],
                 loads[2],
                 uptimeSeconds,
                 memory,
+                cpu,
                 System.currentTimeMillis()
         );
     }

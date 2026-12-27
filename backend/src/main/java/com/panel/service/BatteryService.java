@@ -16,7 +16,7 @@ public class BatteryService {
     public BatteryInfo readBattery() {
         Path base = resolveBatteryDir();
         if (base == null) {
-            return new BatteryInfo(false, 0, "Unavailable", 0.0, 0.0, 0.0, "Unknown", "Unknown");
+            return new BatteryInfo(false, false, 0, "Unavailable", 0.0, 0.0, 0.0, "Unknown", "Unknown");
         }
 
         int capacity = parseInt(readText(base.resolve("capacity")), 0);
@@ -41,10 +41,11 @@ public class BatteryService {
         double currRaw = parseDouble(readText(base.resolve("current_now")), 0.0);
         double currentMa = Math.abs(currRaw) > 10_000 ? Math.round(currRaw / 1000.0) : Math.round(currRaw);
 
+        boolean charging = "charging".equalsIgnoreCase(status) || "full".equalsIgnoreCase(status);
         String health = defaultString(readText(base.resolve("health")), "Unknown");
         String technology = defaultString(readText(base.resolve("technology")), "Li-ion");
 
-        return new BatteryInfo(true, capacity, status, temperatureC, voltageV, currentMa, health, technology);
+        return new BatteryInfo(true, charging, capacity, status, temperatureC, voltageV, currentMa, health, technology);
     }
 
     private Path resolveBatteryDir() {

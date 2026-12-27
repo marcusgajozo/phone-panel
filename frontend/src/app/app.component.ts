@@ -44,9 +44,32 @@ export class AppComponent implements OnInit, OnDestroy {
       : docker.containers;
   });
 
+  readonly cpuSparklinePoints = computed<string>(() => {
+    const hist = this.data()?.system?.cpu?.historyPercent ?? [];
+    if (hist.length === 0) return "";
+    const width = 240;
+    const height = 44;
+    const step = hist.length > 1 ? width / (hist.length - 1) : width;
+    return hist
+      .map((val, idx) => {
+        const x = (idx * step).toFixed(1);
+        const clamped = Math.max(0, Math.min(100, val));
+        const y = (height - (clamped / 100) * (height - 4) - 2).toFixed(1);
+        return `${x},${y}`;
+      })
+      .join(" ");
+  });
+
+  readonly cpuSparklineArea = computed<string>(() => {
+    const pts = this.cpuSparklinePoints();
+    if (!pts) return "";
+    return `0,44 ${pts} 240,44`;
+  });
+
   ngOnInit(): void {
     this.refresh();
-    this.timer = setInterval(() => this.refresh(), 5000);
+    // Atualização em tempo real a cada 2 segundos
+    this.timer = setInterval(() => this.refresh(), 2000);
   }
 
   ngOnDestroy(): void {
@@ -74,8 +97,8 @@ export class AppComponent implements OnInit, OnDestroy {
     this.filterMode.set(mode);
   }
 
-  batteryIcon(status: string, capacity: number): string {
-    if (status.toLowerCase() === "charging") return "battery_charging_full";
+  batteryIcon(charging: boolean, capacity: number): string {
+    if (charging) return "battery_charging_full";
     if (capacity >= 90) return "battery_full";
     if (capacity >= 60) return "battery_5_bar";
     if (capacity >= 30) return "battery_3_bar";
@@ -92,6 +115,12 @@ export class AppComponent implements OnInit, OnDestroy {
     if (percent < 70) return "text-emerald-400";
     if (percent < 88) return "text-amber-400";
     return "text-rose-400";
+  }
+
+  coreBarClass(percent: number): string {
+    if (percent < 60) return "bg-sky-400";
+    if (percent < 85) return "bg-amber-400";
+    return "bg-rose-500";
   }
 
   formatBytes(bytes: number): string {
@@ -117,14 +146,13 @@ export class AppComponent implements OnInit, OnDestroy {
     return `${protocol}://${this.hostAddress}:${port}`;
   }
 
-  translateBatteryStatus(status: string): string {
+  translateBatteryStatus(status: string, charging: boolean): string {
+    if (charging) {
+      return status.toLowerCase() === "full" ? "Carregando (100%)" : "Carregando";
+    }
     switch (status.toLowerCase()) {
-      case "charging":
-        return "Carregando";
       case "discharging":
         return "Na bateria";
-      case "full":
-        return "Carga completa";
       case "not charging":
         return "Conectado (sem carga)";
       default:

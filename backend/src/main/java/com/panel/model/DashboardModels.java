@@ -8,6 +8,7 @@ public final class DashboardModels {
 
     public record BatteryInfo(
             boolean available,
+            boolean charging,
             int capacity,
             String status,
             double temperatureC,
@@ -32,6 +33,16 @@ public final class DashboardModels {
             double usedPercent
     ) {}
 
+    public record CpuInfo(
+            int cores,
+            double usagePercent,
+            List<Double> perCorePercent,
+            double load1m,
+            double load5m,
+            double load15m,
+            List<Double> historyPercent
+    ) {}
+
     public record SystemInfo(
             String deviceName,
             String hostname,
@@ -43,6 +54,7 @@ public final class DashboardModels {
             double load15m,
             long uptimeSeconds,
             MemoryInfo memory,
+            CpuInfo cpu,
             long timestampEpochMs
     ) {}
 
