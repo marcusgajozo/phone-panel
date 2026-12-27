@@ -33,14 +33,14 @@ test.describe("Phone Panel — Full-Stack E2E (Angular + Quarkus)", () => {
     await expect(page.getByText("Memória RAM")).toBeVisible();
 
     // Containers Docker vindos do Unix Domain Socket
-    await expect(page.getByText("portainer")).toBeVisible();
-    await expect(page.getByText("nightly-backup")).toBeVisible();
+    await expect(page.getByText("portainer", { exact: true })).toBeVisible();
+    await expect(page.getByText("nightly-backup", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /:9000/ })).toBeVisible();
 
     // Filtra apenas containers rodando
     await page.getByRole("radio", { name: /Rodando \(1\)/ }).click();
-    await expect(page.getByText("portainer")).toBeVisible();
-    await expect(page.getByText("nightly-backup")).toBeHidden();
+    await expect(page.getByText("portainer", { exact: true })).toBeVisible();
+    await expect(page.getByText("nightly-backup", { exact: true })).toBeHidden();
 
     // Clique em Atualizar dispara nova chamada real na API Quarkus
     const refreshApi = page.waitForResponse(
