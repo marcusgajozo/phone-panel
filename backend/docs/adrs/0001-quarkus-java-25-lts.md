@@ -17,4 +17,4 @@ Adotar **Quarkus 3.40.2** rodando sobre **Java 25 LTS (`eclipse-temurin:25-jre-a
   - Build multi-arch (`arm64` + `amd64`) rápido no GitHub Actions sem emulação QEMU na etapa de compilação.
   - Uso dos recursos mais modernos da última LTS do Java (records, pattern matching, UnixDomainSocketAddress).
 - **Negativas / Trade-offs:**
-  - A imagem oficial `eclipse-temurin:25-jre-alpine` não suporta 32-bit `linux/arm/v7` (ex.: Moto E4 Plus). Caso seja necessário monitorar aparelhos 32-bit, adotaremos um agente remoto leve em vez de rodar esta imagem diretamente neles.
+  - A imagem oficial `eclipse-temurin:25-jre-alpine` não suporta 32-bit `linux/arm/v7` (Moto E4 Plus). Para suportar `linux/arm/v7` mantendo Java 25 LTS na mesma imagem multi-arch, o `Dockerfile` usa um estágio `runtime-arm` baseado em `ubuntu:24.04` com `openjdk-25-jre-headless` (`armhf`), mantendo `eclipse-temurin:25-jre-alpine` para `arm64` e `amd64`.
