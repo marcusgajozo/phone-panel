@@ -1,0 +1,136 @@
+name: AI PR Review (OpenCode Go)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-ai-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  ai-review:
+    name: OpenCode Go PR Review
+    runs-on: ubuntu-latest
+    # Segurança: roda apenas em PRs do próprio repo (não de forks externos) ou comentários /review de mantenedores
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request != null &&
+       (contains(github.event.comment.body, '/review') || contains(github.event.comment.body, '/oc')) &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    steps:
+      - name: Verificar Secret OPENCODE_API_KEY
+        id: check_secret
+        env:
+          HAS_KEY: ${{ secrets.OPENCODE_API_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### OpenCode Go PR Review não configurado"
+              echo "Adicione o secret \`OPENCODE_API_KEY\` em **Settings → Secrets and variables → Actions → New repository secret**."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Resolver metadados do PR
+        if: steps.check_secret.outputs.configured == 'true'
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "number=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+            echo "base=${{ github.event.pull_request.base.ref }}" >> "$GITHUB_OUTPUT"
+            echo "head=${{ github.event.pull_request.head.sha }}" >> "$GITHUB_OUTPUT"
+          else
+            PR_NUM="${{ github.event.issue.number }}"
+            PR_JSON=$(gh pr view "$PR_NUM" --repo "${{ github.repository }}" --json baseRefName,headRefOid)
+            echo "number=$PR_NUM" >> "$GITHUB_OUTPUT"
+            echo "base=$(echo "$PR_JSON" | jq -r '.baseRefName')" >> "$GITHUB_OUTPUT"
+            echo "head=$(echo "$PR_JSON" | jq -r '.headRefOid')" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout PR
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.head }}
+          fetch-depth: 0
+
+      - name: Instalar OpenCode CLI
+        if: steps.check_secret.outputs.configured == 'true'
+        run: |
+          curl -fsSL https://opencode.ai/install | bash -s -- --no-modify-path
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+
+      - name: Gerar diff e executar revisão com OpenCode Go
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'opencode-go/deepseek-v4-pro' }}
+        run: |
+          git fetch origin "${{ steps.pr.outputs.base }}" --depth=1
+          BASE_SHA=$(git merge-base "origin/${{ steps.pr.outputs.base }}" HEAD || git rev-parse "origin/${{ steps.pr.outputs.base }}")
+
+          git diff --stat "$BASE_SHA"...HEAD > /tmp/pr_stat.txt
+          # Exclui lockfiles gigantes para focar a revisão em código, docs e configs
+          git diff "$BASE_SHA"...HEAD -- . ':(exclude)*package-lock.json' | head -c 45000 > /tmp/pr_diff.patch
+
+          cat > /tmp/review_prompt.md << 'EOF'
+          Você é um revisor técnico sênior analisando um Pull Request no monorepo `phone-panel`
+          (Java 25 LTS + Quarkus 3 no backend; Angular 21 LTS zoneless/Signals + Angular Material M3 + Tailwind 4 no frontend; deploy em celular ARM64 com 1,7 GiB RAM).
+
+          Leia o diff abaixo (e consulte `backend/docs/adrs/` e `frontend/docs/adrs/` se precisar) e produza uma revisão objetiva em **português** no formato Markdown contendo:
+          1. **Resumo das mudanças** (2-3 linhas)
+          2. **Bugs / Riscos críticos** (se houver — incluir arquivo e linha)
+          3. **Aderência à arquitetura, performance/RAM no A10s e segurança** (ex.: evitar dependências pesadas no Quarkus, respeitar Signals/zoneless, volumes `:ro`, etc.)
+          4. **Testes e Qualidade** (os testes unitários/API E2E/Testing Library/Playwright cobrem a mudança? Algum `// TODO:` deveria apontar para `docs/Pendências/`?)
+          5. **Veredito:** `APROVADO`, `APROVADO COM SUGESTÕES` ou `ALTERAÇÕES RECOMENDADAS`
+
+          Seja direto, técnico e sem enrolação. Não faça alterações em arquivos — apenas retorne a revisão em Markdown.
+
+          ---
+          ### Arquivos alterados
+          EOF
+          cat /tmp/pr_stat.txt >> /tmp/review_prompt.md
+          printf '\n### Diff\n```diff\n' >> /tmp/review_prompt.md
+          cat /tmp/pr_diff.patch >> /tmp/review_prompt.md
+          printf '\n```\n' >> /tmp/review_prompt.md
+
+          opencode run --model "$OPENCODE_MODEL" "$(cat /tmp/review_prompt.md)" > /tmp/review_output.md
+
+      - name: Publicar ou atualizar comentário da revisão no PR
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'opencode-go/deepseek-v4-pro' }}
+        run: |
+          {
+            echo "<!-- opencode-pr-review -->"
+            echo "## 🤖 Revisão Automática de PR — OpenCode Go (\`$OPENCODE_MODEL\`)"
+            echo ""
+            cat /tmp/review_output.md
+            echo ""
+            echo "---"
+            echo "_Revisão gerada automaticamente para o commit \`${{ steps.pr.outputs.head }}\`. Comente \`/review\` para reexecutar._"
+          } > /tmp/final_comment.md
+
+          EXISTING_ID=$(gh api "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
+            --jq '.[] | select(.body | contains("<!-- opencode-pr-review -->")) | .id' | head -n1)
+
+          if [ -n "$EXISTING_ID" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/${EXISTING_ID}" \
+              -F body=@/tmp/final_comment.md >/dev/null
+          else
+            gh pr comment "$PR_NUMBER" --repo "${{ github.repository }}" --body-file /tmp/final_comment.md
+          fi

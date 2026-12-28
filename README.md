@@ -27,11 +27,14 @@ Monorepo leve feito sob medida para rodar no **Samsung Galaxy A10s (`linux/arm64
 
 ```text
 phone-panel/
-├── .github/workflows/build-and-publish.yml  # Testa Angular + Quarkus e publica no GHCR (arm64 + amd64)
+├── .github/workflows/
+│   ├── build-and-publish.yml                # 3 Quality Gates (Front, Back API E2E, Playwright E2E) + Release GHCR
+│   └── pr-ai-review.yml                     # Revisão automática de PR com IA via OpenCode Go
 ├── backend/                                 # API REST Java 25 + Quarkus (/api/dashboard, /api/health)
 │   └── docs/                                # Visão geral, arquitetura, commits, branches, ADRs (Nygard) e Pendências
 ├── frontend/                                # SPA Angular 21 LTS + Material M3 + Tailwind 4
 │   └── docs/                                # Visão geral, arquitetura, commits, branches, ADRs (Nygard) e Pendências
+├── e2e/                                     # Testes Full-Stack E2E (Playwright Chromium <-> Angular + Quarkus)
 ├── deploy/docker-compose.yml                # Pronto para colar como Stack no Portainer do Galaxy A10s
 └── Dockerfile                               # Multi-stage rápido (--platform=$BUILDPLATFORM nos builds)
 ```

@@ -16,3 +16,4 @@ Os **Architecture Decision Records (ADRs)** registram decisões arquiteturais re
 | [0002](0002-docker-unix-socket-nativo-jdk25.md) | Consultar Docker Engine API via Unix Domain Socket nativo do JDK | Aceito |
 | [0003](0003-coleta-cpu-tempo-real-proc-stat.md) | Amostragem de CPU em tempo real via `/proc/stat` com histórico em memória | Aceito |
 | [0004](0004-estrategia-testes-e-quality-gates.md) | Estratégia de Testes e Quality Gates (API E2E, Testing Library e Playwright) | Aceito |
+| [0005](0005-revisao-pr-com-opencode-go.md) | Revisão Automática de Pull Requests com OpenCode Go | Aceito |
